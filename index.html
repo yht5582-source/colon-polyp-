@@ -1,345 +1,499 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>大腸息肉追蹤計算機 (USMSTF 2020)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <link id="manifest-link" rel="manifest" href="">
-    <meta name="theme-color" content="#10b981">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    
-    <style>
-        body {
-            -webkit-tap-highlight-color: transparent;
-            background-color: #f8fafc;
-        }
-        /* 自訂隱藏 Radio 預設樣式，以 Label 呈現按鈕感 */
-        .radio-btn-input:checked + .radio-btn-label {
-            background-color: var(--active-bg);
-            border-color: var(--active-border);
-            color: var(--active-text);
-            font-weight: 700;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>大腸息肉追蹤計算機 (USMSTF 2020)</title>
+<meta name="description" content="依 USMSTF 2020 指引，根據大腸鏡品質與病理結果計算息肉切除後下次大腸鏡追蹤間隔。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#059669">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --bg: #f8fafc; --card: #fff; --ink: #1e293b; --muted: #64748b; --line: #e2e8f0;
+    --em: #059669; --em-d: #047857; --em-l: #d1fae5;
+    --blue: #1d4ed8; --blue-l: #dbeafe; --blue-b: #bfdbfe;
+    --pur: #7e22ce; --pur-l: #f3e8ff; --pur-b: #e9d5ff;
+    --red: #b91c1c; --red-l: #fee2e2; --amber: #854d0e; --amber-l: #fef3c7;
+    --bar-h: 120px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.5; -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 56rem; margin: 0 auto; }
+  header {
+    position: sticky; top: 0; z-index: 40; background: var(--em); color: #fff;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px; box-shadow: 0 4px 12px rgba(0,0,0,.12);
+  }
+  header .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  header p { margin: 0; font-size: .75rem; color: var(--em-l); }
+  .hbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .hbtn {
+    background: #fff; color: var(--em-d); border: 0; border-radius: 999px; padding: 6px 12px;
+    font-weight: 700; font-size: .85rem; cursor: pointer; font-family: inherit;
+  }
+  .hbtn.ghost { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.5); }
+  main { padding: 16px; display: grid; gap: 20px; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card > h2 { margin: 0; padding: 12px 18px; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); background: #f8fafc; color: #334155; }
+  .num { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; color: #fff; background: #334155; flex: none; }
+  .card.blue { border-color: var(--blue-b); } .card.blue > h2 { background: #eff6ff; color: #1e40af; border-color: var(--blue-b); } .card.blue .num { background: var(--blue); }
+  .card.pur { border-color: var(--pur-b); } .card.pur > h2 { background: #faf5ff; color: #6b21a8; border-color: var(--pur-b); } .card.pur .num { background: var(--pur); }
+  .card.em { border-color: #a7f3d0; } .card.em > h2 { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; } .card.em .num { background: var(--em); }
+  .body { padding: 18px; display: grid; gap: 18px; }
+  .q { font-weight: 700; font-size: .9rem; color: #475569; margin: 0 0 6px; display: block; }
+  .hint { font-size: .78rem; color: var(--muted); margin: -2px 0 8px; }
+  .seg { display: flex; gap: 10px; }
+  .seg label { flex: 1; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pill {
+    display: block; padding: 11px 8px; border: 1px solid #cbd5e1; border-radius: 12px; text-align: center;
+    color: var(--muted); background: #fff; transition: background .15s, border-color .15s; font-size: .92rem;
+  }
+  input:checked + .pill { background: var(--a-bg, #f1f5f9); border-color: var(--a-bd, #64748b); color: var(--a-tx, #334155); font-weight: 700; }
+  input:focus-visible + .pill { outline: 3px solid #34d399; outline-offset: 2px; }
+  .bad { --a-bg: var(--red-l); --a-bd: #ef4444; --a-tx: var(--red); }
+  .warn { --a-bg: var(--amber-l); --a-bd: #eab308; --a-tx: var(--amber); }
+  .b { --a-bg: var(--blue-l); --a-bd: #3b82f6; --a-tx: var(--blue); }
+  .p { --a-bg: var(--pur-l); --a-bd: #a855f7; --a-tx: var(--pur); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .chips .pill { text-align: left; padding: 10px 12px; }
+  .chips .pill::before { content: "☐ "; }
+  .chips input:checked + .pill::before { content: "☑ "; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .row .lbl { flex: 1 1 220px; }
+  .row .lbl b { display: block; font-size: .92rem; }
+  .row .lbl small { color: var(--muted); font-size: .78rem; }
+  .step { display: inline-flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #fff; }
+  .step button { width: 44px; height: 44px; border: 0; background: #f1f5f9; font-size: 1.3rem; cursor: pointer; color: #334155; font-family: inherit; }
+  .step button:active { background: #e2e8f0; }
+  .step input { width: 56px; height: 44px; border: 0; text-align: center; font-size: 1.1rem; font-weight: 700; color: var(--ink); -moz-appearance: textfield; font-family: inherit; }
+  .step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .step input:focus-visible, .step button:focus-visible, .hbtn:focus-visible, .btn:focus-visible { outline: 3px solid #34d399; outline-offset: -3px; }
+  .blue .step input { color: var(--blue); } .pur .step input { color: var(--pur); }
+  .note { font-size: .8rem; color: var(--muted); margin: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .field input { width: 100%; height: 44px; border: 1px solid #cbd5e1; border-radius: 12px; padding: 0 12px; font-size: 1rem; font-family: inherit; color: var(--ink); background: #fff; }
+  .muted-off { opacity: .45; }
+
+  /* 結果詳細 */
+  #detail { scroll-margin-top: 84px; }
+  #detail .body { gap: 14px; }
+  .headline { font-size: 1.9rem; font-weight: 900; letter-spacing: -.01em; }
+  .headline.urgent { color: #dc2626; }
+  ul.find { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  ul.find li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; }
+  ul.find li.top { border-color: #6ee7b7; background: #ecfdf5; }
+  ul.find .iv { font-weight: 800; white-space: nowrap; min-width: 80px; }
+  .alert { border-radius: 12px; padding: 10px 12px; font-size: .88rem; }
+  .alert.warn { background: var(--amber-l); color: #78350f; border: 1px solid #fcd34d; }
+  .alert.bad { background: var(--red-l); color: #7f1d1d; border: 1px solid #fca5a5; }
+  .alert.info { background: #f1f5f9; color: #334155; border: 1px solid var(--line); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 18px; font-weight: 700; cursor: pointer; font-size: .95rem; font-family: inherit; }
+  .btn.pri { background: var(--em); color: #fff; } .btn.sec { background: #f1f5f9; color: #475569; }
+  .ex { font-size: .75rem; background: var(--amber-l); color: var(--amber); border-radius: 6px; padding: 1px 6px; font-weight: 700; }
+
+  /* 固定底部結果列 */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid #a7f3d0;
+    box-shadow: 0 -10px 20px -5px rgba(0,0,0,.1); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bar .wrap { display: flex; align-items: center; gap: 14px; }
+  .bar .t { font-size: .8rem; color: var(--em); font-weight: 700; }
+  .bar .iv { font-size: 1.75rem; font-weight: 900; line-height: 1.15; }
+  .bar .iv.urgent { color: #dc2626; }
+  .bar .why { font-size: .82rem; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .bar .main { flex: 1; min-width: 0; }
+  .bar .btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .bar .btn { padding: 8px 14px; font-size: .85rem; }
+
+  footer { padding: 0 16px 16px; font-size: .78rem; color: var(--muted); }
+  footer ol { padding-left: 1.2em; margin: 6px 0 12px; }
+  footer a { color: var(--em-d); }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bar-h) + 24px); background: #1e293b; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: .85rem; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 480px) { .bar .iv { font-size: 1.45rem; } .headline { font-size: 1.6rem; } }
+  @media print { header, .bar, .hbtns, .actions { display: none !important; } body { padding: 0; } }
+</style>
 </head>
-<body class="text-slate-800 font-sans pb-44">
-    <div id="app" class="max-w-4xl mx-auto">
-        <header class="bg-emerald-600 text-white p-4 shadow-lg sticky top-0 z-50 flex justify-between items-center">
-            <div>
-                <h1 class="text-xl font-bold">息肉追蹤計算機</h1>
-                <p class="text-xs text-emerald-100">基於 USMSTF 2020 Guidelines</p>
-            </div>
-            <button v-if="deferredPrompt" @click="installPWA" class="bg-white text-emerald-700 px-3 py-1.5 rounded-full text-sm font-bold shadow-md hover:bg-emerald-50 transition active:scale-95">
-                下載 APP
-            </button>
-        </header>
-
-        <main class="p-4 space-y-6">
-            
-            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="bg-slate-50 border-b border-slate-200 px-5 py-3">
-                    <h2 class="text-lg font-bold text-slate-700 flex items-center">
-                        <span class="bg-slate-700 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm mr-2">1</span> 檢查品質與特殊切除
-                    </h2>
-                </div>
-                <div class="p-5 space-y-5">
-                    <div>
-                        <label class="block text-sm font-bold text-slate-600 mb-2">大腸鏡是否完整檢查至盲腸 (Cecum Reached)?</label>
-                        <div class="flex gap-3">
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #f1f5f9; --active-border: #64748b; --active-text: #334155;">
-                                <input type="radio" v-model="cecumReached" :value="true" class="hidden radio-btn-input">
-                                <div class="radio-btn-label p-3 border rounded-xl text-center text-slate-500 bg-white transition shadow-sm">是 (Yes)</div>
-                            </label>
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #fee2e2; --active-border: #ef4444; --active-text: #b91c1c;">
-                                <input type="radio" v-model="cecumReached" :value="false" class="hidden radio-btn-input">
-                                <div class="radio-btn-label p-3 border rounded-xl text-center text-slate-500 bg-white transition shadow-sm">否 (No)</div>
-                            </label>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-600 mb-2">清腸準備品質 (Bowel Prep Quality)</label>
-                        <div class="flex gap-3">
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #f1f5f9; --active-border: #64748b; --active-text: #334155;">
-                                <input type="radio" v-model="prepQuality" value="adequate" class="hidden radio-btn-input">
-                                <div class="radio-btn-label p-3 border rounded-xl text-center text-slate-500 bg-white transition shadow-sm">良好 / 可接受</div>
-                            </label>
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #fee2e2; --active-border: #ef4444; --active-text: #b91c1c;">
-                                <input type="radio" v-model="prepQuality" value="inadequate" class="hidden radio-btn-input">
-                                <div class="radio-btn-label p-3 border rounded-xl text-center text-slate-500 bg-white transition shadow-sm">不佳 (Inadequate)</div>
-                            </label>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-600 mb-2">是否有針對 ≥20mm 的息肉進行「分片切除 (Piecemeal resection)」?</label>
-                        <div class="flex gap-3">
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #f1f5f9; --active-border: #64748b; --active-text: #334155;">
-                                <input type="radio" v-model="piecemeal" :value="false" class="hidden radio-btn-input">
-                                <div class="radio-btn-label p-3 border rounded-xl text-center text-slate-500 bg-white transition shadow-sm">無 (No)</div>
-                            </label>
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #fef08a; --active-border: #eab308; --active-text: #854d0e;">
-                                <input type="radio" v-model="piecemeal" :value="true" class="hidden radio-btn-input">
-                                <div class="radio-btn-label p-3 border rounded-xl text-center text-slate-500 bg-white transition shadow-sm">有 (Yes)</div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="bg-white rounded-2xl shadow-sm border border-blue-200 overflow-hidden">
-                <div class="bg-blue-50 border-b border-blue-200 px-5 py-3">
-                    <h2 class="text-lg font-bold text-blue-800 flex items-center">
-                        <span class="bg-blue-700 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm mr-2">2</span> 腺瘤 (Adenomas) 病理與數量
-                    </h2>
-                </div>
-                <div class="p-5 space-y-6">
-                    <div>
-                        <label class="block text-sm font-bold text-blue-900 mb-1">一般管狀腺瘤 (Tubular Adenoma, < 10mm)</label>
-                        <p class="text-xs text-slate-500 mb-2">無高風險特徵之小型管狀腺瘤總數</p>
-                        <div class="grid grid-cols-5 gap-2">
-                            <label v-for="opt in ['0', '1-2', '3-4', '5-10', '>10']" :key="'ta'+opt" class="cursor-pointer" style="--active-bg: #dbeafe; --active-border: #3b82f6; --active-text: #1d4ed8;">
-                                <input type="radio" v-model="taCount" :value="opt" class="hidden radio-btn-input">
-                                <div class="radio-btn-label py-2 border rounded-lg text-center text-sm text-slate-500 bg-white transition">{{ opt }}</div>
-                            </label>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-blue-900 mb-1">進階腺瘤 (Advanced Adenoma)</label>
-                        <p class="text-xs text-slate-500 mb-2">含以下任一：大小 ≥10mm、絨毛狀/管狀絨毛狀 (Villous/Tubulovillous)、高度異生 (High-grade dysplasia)</p>
-                        <div class="flex gap-2">
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #f1f5f9; --active-border: #cbd5e1; --active-text: #475569;">
-                                <input type="radio" v-model="aaCount" value="0" class="hidden radio-btn-input">
-                                <div class="radio-btn-label py-2 border rounded-lg text-center text-slate-500 bg-white transition shadow-sm">0 顆</div>
-                            </label>
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #dbeafe; --active-border: #3b82f6; --active-text: #1d4ed8;">
-                                <input type="radio" v-model="aaCount" value="1+" class="hidden radio-btn-input">
-                                <div class="radio-btn-label py-2 border rounded-lg text-center text-slate-500 bg-white transition shadow-sm">1 顆或以上</div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="bg-white rounded-2xl shadow-sm border border-purple-200 overflow-hidden">
-                <div class="bg-purple-50 border-b border-purple-200 px-5 py-3">
-                    <h2 class="text-lg font-bold text-purple-800 flex items-center">
-                        <span class="bg-purple-700 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm mr-2">3</span> 鋸齒狀病灶 (Serrated Lesions)
-                    </h2>
-                </div>
-                <div class="p-5 space-y-6">
-                    <div>
-                        <label class="block text-sm font-bold text-purple-900 mb-1">無蒂鋸齒狀病灶 (Sessile Serrated Lesion, < 10mm)</label>
-                        <p class="text-xs text-slate-500 mb-2">且不伴隨異生 (Without dysplasia)</p>
-                        <div class="grid grid-cols-5 gap-2">
-                            <label v-for="opt in ['0', '1-2', '3-4', '5-10', '>10']" :key="'ssl'+opt" class="cursor-pointer" style="--active-bg: #f3e8ff; --active-border: #a855f7; --active-text: #7e22ce;">
-                                <input type="radio" v-model="sslCount" :value="opt" class="hidden radio-btn-input">
-                                <div class="radio-btn-label py-2 border rounded-lg text-center text-sm text-slate-500 bg-white transition">{{ opt }}</div>
-                            </label>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-purple-900 mb-1">進階鋸齒狀病灶 (Advanced Serrated Lesion)</label>
-                        <p class="text-xs text-slate-500 mb-2">含以下任一：大小 ≥10mm、伴隨異生 (SSL with dysplasia)、傳統鋸齒狀腺瘤 (TSA)</p>
-                        <div class="flex gap-2">
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #f1f5f9; --active-border: #cbd5e1; --active-text: #475569;">
-                                <input type="radio" v-model="aslCount" value="0" class="hidden radio-btn-input">
-                                <div class="radio-btn-label py-2 border rounded-lg text-center text-slate-500 bg-white transition shadow-sm">0 顆</div>
-                            </label>
-                            <label class="flex-1 cursor-pointer" style="--active-bg: #f3e8ff; --active-border: #a855f7; --active-text: #7e22ce;">
-                                <input type="radio" v-model="aslCount" value="1+" class="hidden radio-btn-input">
-                                <div class="radio-btn-label py-2 border rounded-lg text-center text-slate-500 bg-white transition shadow-sm">1 顆或以上</div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            
-            <p class="text-xs text-slate-400 text-justify">
-                註：直腸乙狀結腸處的微小「增生性息肉 (Hyperplastic Polyps, < 10mm)」依據指引視同正常檢查，適用 10 年追蹤，無需計入上方數量。
-            </p>
-
-        </main>
-
-        <div class="fixed bottom-0 left-0 right-0 bg-white shadow-[0_-10px_20px_-5px_rgba(0,0,0,0.1)] border-t border-emerald-100 z-50">
-            <div class="max-w-4xl mx-auto p-4 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex-1 w-full">
-                    <div class="text-sm text-emerald-600 font-bold mb-1">建議下次大腸鏡追蹤間隔</div>
-                    <div class="text-3xl font-black text-slate-800 tracking-tight" :class="{'text-red-600': isUrgent}">
-                        {{ recommendation.interval }}
-                    </div>
-                    <div class="text-sm font-medium text-slate-500 mt-1">
-                        依據：{{ recommendation.reason }}
-                    </div>
-                </div>
-                <button @click="resetForm" class="w-full md:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl transition active:scale-95 shrink-0">
-                    重設表單
-                </button>
-            </div>
-        </div>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>息肉追蹤計算機</h1>
+      <p>大腸息肉切除後追蹤間隔 · USMSTF 2020</p>
     </div>
+    <div class="hbtns">
+      <button type="button" class="hbtn ghost" id="demo">載入示例</button>
+      <button type="button" class="hbtn" id="install" hidden>安裝 APP</button>
+    </div>
+  </div>
+</header>
 
-    <script>
-        const { createApp, ref, computed, onMounted } = Vue;
+<div class="wrap">
+<main id="form">
+  <section class="card">
+    <h2><span class="num">1</span> 檢查品質與特殊狀況</h2>
+    <div class="body">
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="q">大腸鏡是否完整檢查至盲腸 (Cecum reached)？</legend>
+        <div class="seg">
+          <label><input class="sr" type="radio" name="cecum" value="yes" checked><span class="pill">是</span></label>
+          <label class="bad"><input class="sr" type="radio" name="cecum" value="no"><span class="pill">否</span></label>
+        </div>
+      </fieldset>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="q">清腸準備品質 (Bowel prep)</legend>
+        <p class="hint">足夠＝可偵測 &gt;5 mm 病灶（如 BBPS 各段 ≥2、總分 ≥6）。</p>
+        <div class="seg">
+          <label><input class="sr" type="radio" name="prep" value="adequate" checked><span class="pill">良好 / 足夠</span></label>
+          <label class="bad"><input class="sr" type="radio" name="prep" value="inadequate"><span class="pill">不佳</span></label>
+        </div>
+      </fieldset>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="q">特殊狀況（可複選）</legend>
+        <div class="chips">
+          <label class="warn"><input class="sr" type="checkbox" name="piecemeal"><span class="pill">≥20 mm 腺瘤或 SSL 採分片切除 (piecemeal)</span></label>
+          <label class="bad"><input class="sr" type="checkbox" name="cancer"><span class="pill">病理含侵犯癌（惡性息肉）</span></label>
+        </div>
+      </fieldset>
+    </div>
+  </section>
 
-        const app = createApp({
-            setup() {
-                // State variables
-                const cecumReached = ref(true);
-                const prepQuality = ref('adequate');
-                const piecemeal = ref(false);
-                
-                const taCount = ref('0');
-                const aaCount = ref('0');
-                const sslCount = ref('0');
-                const aslCount = ref('0');
+  <section class="card blue">
+    <h2><span class="num">2</span> 腺瘤 (Adenomas)</h2>
+    <div class="body">
+      <div class="row">
+        <div class="lbl"><b>&lt;10 mm 腺瘤數</b><small>管狀腺瘤 (tubular adenoma)</small></div>
+        <div class="step"><button type="button" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="0" max="99" name="adSmall" value="0" aria-label="小於 10 mm 腺瘤數"><button type="button" data-d="1" aria-label="增加">+</button></div>
+      </div>
+      <div class="row">
+        <div class="lbl"><b>≥10 mm 腺瘤數</b><small>進階腺瘤 (advanced adenoma)</small></div>
+        <div class="step"><button type="button" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="0" max="99" name="adLarge" value="0" aria-label="10 mm 以上腺瘤數"><button type="button" data-d="1" aria-label="增加">+</button></div>
+      </div>
+      <div>
+        <span class="q">任一腺瘤的病理特徵</span>
+        <p class="hint">此腺瘤仍請計入上方數量。</p>
+        <div class="chips">
+          <label class="b"><input class="sr" type="checkbox" name="villous"><span class="pill">絨毛狀 / 管狀絨毛狀</span></label>
+          <label class="b"><input class="sr" type="checkbox" name="hgd"><span class="pill">高度異生 (HGD)</span></label>
+        </div>
+      </div>
+    </div>
+  </section>
 
-                // PWA Prompt
-                const deferredPrompt = ref(null);
+  <section class="card pur">
+    <h2><span class="num">3</span> 鋸齒狀病灶 (Serrated lesions)</h2>
+    <div class="body">
+      <div class="row">
+        <div class="lbl"><b>&lt;10 mm SSL 數</b><small>無蒂鋸齒狀病灶，無異生</small></div>
+        <div class="step"><button type="button" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="0" max="99" name="sslSmall" value="0" aria-label="小於 10 mm SSL 數"><button type="button" data-d="1" aria-label="增加">+</button></div>
+      </div>
+      <div class="row">
+        <div class="lbl"><b>≥10 mm SSL 數</b><small>無蒂鋸齒狀病灶</small></div>
+        <div class="step"><button type="button" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="0" max="99" name="sslLarge" value="0" aria-label="10 mm 以上 SSL 數"><button type="button" data-d="1" aria-label="增加">+</button></div>
+      </div>
+      <div class="row">
+        <div class="lbl"><b>≥10 mm 增生性息肉數</b><small>Hyperplastic polyp ≥10 mm（任何位置）</small></div>
+        <div class="step"><button type="button" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="0" max="99" name="hpLarge" value="0" aria-label="10 mm 以上增生性息肉數"><button type="button" data-d="1" aria-label="增加">+</button></div>
+      </div>
+      <div>
+        <span class="q">其他鋸齒狀病理</span>
+        <div class="chips">
+          <label class="p"><input class="sr" type="checkbox" name="sslDys"><span class="pill">SSL 伴隨異生 (with dysplasia)</span></label>
+          <label class="p"><input class="sr" type="checkbox" name="tsa"><span class="pill">傳統鋸齒狀腺瘤 (TSA)</span></label>
+        </div>
+      </div>
+      <p class="note">&lt;10 mm 增生性息肉（不論位於直腸乙狀結腸或近端）依指引視同正常，適用 10 年，無需輸入。</p>
+    </div>
+  </section>
 
-                // 計算屬性：是否為緊急/極短期追蹤
-                const isUrgent = computed(() => {
-                    return recommendation.value.interval.includes('6 個月') || 
-                           recommendation.value.interval.includes('< 1 年');
-                });
+  <section class="card em">
+    <h2><span class="num">4</span> 日期與年齡（選填）</h2>
+    <div class="body grid2">
+      <label class="field"><span class="q">本次大腸鏡日期</span><input type="date" name="examDate"></label>
+      <label class="field"><span class="q">病人年齡（歲）</span><input type="number" inputmode="numeric" min="18" max="110" name="age" placeholder="例：62"></label>
+    </div>
+  </section>
 
-                // 核心邏輯演算法 (基於 USMSTF 2020)
-                const recommendation = computed(() => {
-                    // 1. 檢查品質與完整度 (最優先考量)
-                    if (!cecumReached.value || prepQuality.value === 'inadequate') {
-                        return {
-                            interval: '< 1 年',
-                            reason: '未抵達盲腸或清腸品質不佳，無法排除重大病灶，建議短期內重新檢查。'
-                        };
-                    }
+  <section class="card em" id="detail" aria-live="polite">
+    <h2><span class="num">✓</span> 建議與依據</h2>
+    <div class="body" id="detailBody"></div>
+  </section>
+</main>
 
-                    // 2. 特殊切除狀況
-                    if (piecemeal.value) {
-                        return {
-                            interval: '6 個月',
-                            reason: '大型息肉(≥20mm)採分片切除，需在 6 個月內追蹤原切除部位有無殘留復發。'
-                        };
-                    }
+<footer>
+  <b>參考文獻</b>
+  <ol>
+    <li>Gupta S, Lieberman D, Anderson JC, et al. Recommendations for follow-up after colonoscopy and polypectomy: a consensus update by the US Multi-Society Task Force on Colorectal Cancer. <i>Gastroenterology</i> 2020;158:1131–1153.e5. <a href="https://doi.org/10.1053/j.gastro.2019.10.026" target="_blank" rel="noopener">doi:10.1053/j.gastro.2019.10.026</a></li>
+    <li>Johnson DA, Barkun AN, Cohen LB, et al. Optimizing adequacy of bowel cleansing for colonoscopy: recommendations from the US Multi-Society Task Force on Colorectal Cancer. <i>Gastroenterology</i> 2014;147:903–924.</li>
+    <li>WHO Classification of Tumours Editorial Board. Digestive System Tumours, 5th ed. 2019 — serrated polyposis syndrome criteria.</li>
+  </ol>
+  <b>聲明</b>：本頁為臨床決策輔助工具，前提為高品質大腸鏡（完整至盲腸、清腸足夠、完整切除、腺瘤偵測率達標）。不適用於遺傳性大腸癌症候群、發炎性腸病、大腸癌術後或強烈家族史者。實際處置仍需由醫師綜合病人狀況判斷。所有計算均在瀏覽器內完成，不傳送任何資料。
+</footer>
+</div>
 
-                    // 3. 數量過多 (最高風險)
-                    if (taCount.value === '>10' || sslCount.value === '>10') {
-                        return {
-                            interval: '1 年',
-                            reason: '腺瘤或鋸齒狀病灶數量 > 10 顆。需考慮是否符合息肉症候群，並建議 1 年內追蹤。'
-                        };
-                    }
+<div class="bar" id="bar">
+  <div class="wrap">
+    <div class="main">
+      <div class="t">建議下次大腸鏡追蹤間隔</div>
+      <div class="iv" id="barIv">10 年</div>
+      <div class="why" id="barWhy"></div>
+    </div>
+    <div class="btns">
+      <button type="button" class="btn pri" id="toDetail">詳細</button>
+      <button type="button" class="btn sec" id="reset">重設</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
-                    // 4. 進階病理特徵 或 數量 5-10 顆
-                    if (aaCount.value === '1+' || aslCount.value === '1+') {
-                        let lesions = [];
-                        if (aaCount.value === '1+') lesions.push('進階腺瘤');
-                        if (aslCount.value === '1+') lesions.push('進階鋸齒狀病灶');
-                        return {
-                            interval: '3 年',
-                            reason: `存在高風險特徵 (${lesions.join(' / ')})。`
-                        };
-                    }
+<script>
+/*ENGINE-START*/
+var CP = (function () {
+  // 間隔以「月」表示 [min, max]
+  function fmt(min, max) {
+    function one(m) { return m < 12 ? m + ' 個月' : (m / 12) + ' 年'; }
+    if (min === max) return one(min);
+    if (min >= 12 && max >= 12) return (min / 12) + '–' + (max / 12) + ' 年';
+    return one(min) + '–' + one(max);
+  }
+  function n(v) { v = Math.floor(Number(v)); return isFinite(v) && v > 0 ? v : 0; }
+  // 依數量分層（USMSTF 2020 Table 1）
+  function adenomaBand(c) {
+    if (c >= 5) return [36, 36];
+    if (c >= 3) return [36, 60];
+    if (c >= 1) return [84, 120];
+    return null;
+  }
+  function sslBand(c) {
+    if (c >= 5) return [36, 36];
+    if (c >= 3) return [36, 60];
+    if (c >= 1) return [60, 120];
+    return null;
+  }
+  function cmp(a, b) { return a.max - b.max || a.min - b.min; }
 
-                    if (taCount.value === '5-10' || sslCount.value === '5-10') {
-                        let type = taCount.value === '5-10' ? '腺瘤' : '鋸齒狀病灶';
-                        return {
-                            interval: '3 年',
-                            reason: `息肉數量較多 (${type} 5-10 顆)。`
-                        };
-                    }
+  function addMonths(iso, m) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!p) return null;
+    var y = +p[1], mo = +p[2] - 1 + m, d = +p[3];
+    y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
+    var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    var dt = new Date(Date.UTC(y, mo, Math.min(d, last)));
+    return dt.toISOString().slice(0, 10);
+  }
 
-                    // 5. 中等數量 (3-4顆)
-                    if (taCount.value === '3-4' || sslCount.value === '3-4') {
-                        let type = taCount.value === '3-4' ? '腺瘤' : '鋸齒狀病灶';
-                        return {
-                            interval: '3 - 5 年',
-                            reason: `發現 ${type} 3-4 顆。`
-                        };
-                    }
+  function evaluate(x) {
+    var adSmall = n(x.adSmall), adLarge = n(x.adLarge);
+    var sslSmall = n(x.sslSmall), sslLarge = n(x.sslLarge), hpLarge = n(x.hpLarge);
+    var adTotal = adSmall + adLarge, sslTotal = sslSmall + sslLarge;
+    var findings = [], notes = [];
+    function F(key, min, max, text) { findings.push({ key: key, min: min, max: max, interval: fmt(min, max), text: text }); }
 
-                    // 6. 少量病灶 (1-2顆)
-                    if (sslCount.value === '1-2') {
-                        return {
-                            interval: '5 - 10 年',
-                            reason: '發現 1-2 顆小型無蒂鋸齒狀病灶 (SSL <10mm)。'
-                        };
-                    }
+    if (x.piecemeal) F('piecemeal', 6, 6, '≥20 mm 腺瘤或 SSL 分片切除：6 個月追蹤切除部位殘留／復發。');
+    if (adTotal > 10) F('ad>10', 12, 12, '腺瘤 ' + adTotal + ' 顆（>10）：1 年。');
+    var adv = [];
+    if (adLarge > 0) adv.push('≥10 mm');
+    if (x.villous) adv.push('絨毛狀/管狀絨毛狀');
+    if (x.hgd) adv.push('高度異生');
+    if (adv.length) F('aa', 36, 36, '進階腺瘤（' + adv.join('、') + '）：3 年。');
+    var ab = adenomaBand(adSmall);
+    if (ab && adTotal <= 10) F('ad-small', ab[0], ab[1], '<10 mm 管狀腺瘤 ' + adSmall + ' 顆：' + fmt(ab[0], ab[1]) + '。');
 
-                    if (taCount.value === '1-2') {
-                        return {
-                            interval: '7 - 10 年',
-                            reason: '發現 1-2 顆低風險小型管狀腺瘤 (TA <10mm)。'
-                        };
-                    }
+    if (sslTotal > 10) F('ssl>10', 12, 12, 'SSL ' + sslTotal + ' 顆（>10）：指引未明列，依息肉症候群處理採 1 年，並評估 SPS。');
+    var asl = [];
+    if (sslLarge > 0) asl.push('SSL ≥10 mm');
+    if (x.sslDys) asl.push('SSL 伴異生');
+    if (x.tsa) asl.push('TSA');
+    if (asl.length) F('asl', 36, 36, '進階鋸齒狀病灶（' + asl.join('、') + '）：3 年。');
+    var sb = sslBand(sslSmall);
+    if (sb && sslTotal <= 10) F('ssl-small', sb[0], sb[1], '<10 mm SSL（無異生）' + sslSmall + ' 顆：' + fmt(sb[0], sb[1]) + '。');
+    if (hpLarge > 0) F('hp-large', 36, 60, '≥10 mm 增生性息肉 ' + hpLarge + ' 顆：3–5 年（病理區分 HP 與 SSL 困難）。');
 
-                    // 7. 正常或無上述特徵
-                    return {
-                        interval: '10 年',
-                        reason: '大腸鏡檢查正常，或僅有直腸/乙狀結腸處微小增生性息肉，屬正常人群風險。'
-                    };
-                });
+    if (!findings.length) F('normal', 120, 120, '無腺瘤或鋸齒狀病灶，或僅 <10 mm 增生性息肉：10 年。');
+    findings.sort(cmp);
+    var top = findings[0];
 
-                const resetForm = () => {
-                    cecumReached.value = true;
-                    prepQuality.value = 'adequate';
-                    piecemeal.value = false;
-                    taCount.value = '0';
-                    aaCount.value = '0';
-                    sslCount.value = '0';
-                    aslCount.value = '0';
-                };
+    // 補充提醒
+    if (x.piecemeal) notes.push({ lv: 'info', t: '分片切除後：6 個月檢查無殘留 → 再 1 年 → 之後 3 年。' });
+    if (adTotal >= 10) notes.push({ lv: 'warn', t: '累積腺瘤 ≥10 顆：建議轉介遺傳諮詢／基因檢測（APC、MUTYH 等）。' });
+    if (sslTotal >= 5 || sslTotal + hpLarge >= 5) notes.push({ lv: 'warn', t: '鋸齒狀病灶偏多：請核對 WHO 2019 鋸齒狀息肉症候群標準（① 直腸近端 ≥5 顆 ≥5 mm 且 ≥2 顆 ≥10 mm；或 ② 全大腸累積 >20 顆、其中 ≥5 顆在直腸近端）。' });
+    if (adSmall > 0 && sslSmall > 0 && adTotal <= 10 && sslTotal <= 10) {
+      var comb = adenomaBand(adSmall + sslSmall);
+      if (comb && comb[1] < top.max) notes.push({ lv: 'info', t: '同時有 <10 mm 腺瘤與 SSL，合計 ' + (adSmall + sslSmall) + ' 顆；指引未規範合併計算，若合併計數則為 ' + fmt(comb[0], comb[1]) + '，可依臨床判斷採較短間隔。' });
+    }
 
-                const installPWA = async () => {
-                    if (!deferredPrompt.value) return;
-                    deferredPrompt.value.prompt();
-                    const { outcome } = await deferredPrompt.value.userChoice;
-                    deferredPrompt.value = null; 
-                };
+    var res = { status: 'ok', interval: top.interval, min: top.min, max: top.max, reason: top.text, findings: findings, notes: notes };
 
-                onMounted(() => {
-                    window.addEventListener('beforeinstallprompt', (e) => {
-                        e.preventDefault();
-                        deferredPrompt.value = e;
-                    });
-                });
+    // 品質問題與惡性病理優先
+    if (x.cancer) {
+      res.status = 'cancer';
+      res.interval = '不適用';
+      res.reason = '病理含侵犯癌：請依惡性息肉／大腸癌處置（評估是否需手術、分期），術後追蹤另依大腸癌追蹤指引。';
+    } else if (x.cecum === false) {
+      res.status = 'incomplete';
+      res.interval = '儘早補做';
+      res.reason = '未完整檢查至盲腸：應儘早完成全大腸檢查（重做大腸鏡或 CT 大腸攝影），再依結果決定追蹤。';
+    } else if (x.prep === 'inadequate') {
+      res.status = 'prep';
+      var shorter = top.min <= 36 && top.key !== 'normal';
+      res.interval = '≤ 1 年';
+      res.reason = '清腸不佳：應於 1 年內重做大腸鏡' + (shorter ? '；已見需 ≤3 年追蹤之病灶，建議更短間隔重做。' : '。');
+      res.min = 0; res.max = 12;
+    }
+    if (res.status !== 'ok' && res.status !== 'prep') { res.min = null; res.max = null; }
+    if (res.status === 'prep' || res.status === 'incomplete') notes.unshift({ lv: 'bad', t: '下方「依病理之間隔」僅於重做檢查品質足夠後適用。' });
 
-                return {
-                    cecumReached, prepQuality, piecemeal,
-                    taCount, aaCount, sslCount, aslCount,
-                    recommendation, isUrgent, resetForm,
-                    deferredPrompt, installPWA
-                };
-            }
-        });
+    res.urgent = res.status !== 'ok' || top.max <= 12;
 
-        app.mount('#app');
+    // 日期
+    if (x.examDate && res.min !== null) {
+      res.dueFrom = addMonths(x.examDate, res.min);
+      res.dueTo = addMonths(x.examDate, res.max);
+    }
+    // 年齡
+    var age = Number(x.age);
+    if (age > 0 && res.status === 'ok') {
+      var dueAge = age + top.min / 12;
+      if (dueAge > 85) notes.push({ lv: 'warn', t: '下次追蹤時約 ' + Math.floor(dueAge) + ' 歲：>85 歲一般不建議繼續監測。' });
+      else if (dueAge >= 75) notes.push({ lv: 'info', t: '下次追蹤時約 ' + Math.floor(dueAge) + ' 歲：75–85 歲宜依健康狀況、預期餘命與先前病灶個別化決定是否繼續。' });
+    }
+    return res;
+  }
 
-        // 產生 APP Icon (Base64 SVG)
-        const iconSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192">
-            <rect width="192" height="192" rx="40" fill="#059669"/>
-            <text x="96" y="90" font-family="sans-serif" font-weight="bold" font-size="44" text-anchor="middle" fill="white">Polyp</text>
-            <text x="96" y="140" font-family="sans-serif" font-weight="bold" font-size="38" text-anchor="middle" fill="#d1fae5">Guide</text>
-        </svg>`;
-        const iconDataURI = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSVG)));
+  return { evaluate: evaluate, fmt: fmt, addMonths: addMonths };
+})();
+if (typeof module !== 'undefined') module.exports = CP;
+/*ENGINE-END*/
 
-        // 動態注入 Manifest Blob
-        const manifest = {
-            name: "大腸息肉追蹤建議計算機",
-            short_name: "Polyp Guide",
-            start_url: window.location.href,
-            display: "standalone",
-            background_color: "#f8fafc",
-            theme_color: "#059669",
-            icons: [{ src: iconDataURI, sizes: "192x192", type: "image/svg+xml" }]
-        };
-        
-        try {
-            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
-            document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
-        } catch (e) {
-            console.error('無法動態產生 Manifest:', e);
-        }
-    </script>
+(function () {
+  var form = document.getElementById('form');
+  var $ = function (id) { return document.getElementById(id); };
+  var NUMS = ['adSmall', 'adLarge', 'sslSmall', 'sslLarge', 'hpLarge'];
+  var CHECKS = ['piecemeal', 'cancer', 'villous', 'hgd', 'sslDys', 'tsa'];
+  function el(name) { return form.querySelector('[name="' + name + '"]'); }
+  function radio(name) { var r = form.querySelector('[name="' + name + '"]:checked'); return r ? r.value : null; }
+
+  function read() {
+    var x = { cecum: radio('cecum') !== 'no', prep: radio('prep'), examDate: el('examDate').value, age: el('age').value };
+    NUMS.forEach(function (k) { x[k] = el(k).value; });
+    CHECKS.forEach(function (k) { x[k] = el(k).checked; });
+    return x;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var last;
+  function render() {
+    var r = CP.evaluate(read());
+    last = r;
+    $('barIv').textContent = r.interval;
+    $('barIv').className = 'iv' + (r.urgent ? ' urgent' : '');
+    $('barWhy').textContent = r.reason;
+
+    var h = '<div class="headline' + (r.urgent ? ' urgent' : '') + '">' + esc(r.interval) + '</div>';
+    h += '<p style="margin:0">' + esc(r.reason) + '</p>';
+    if (r.dueFrom) h += '<div class="alert info">建議日期：<b>' + (r.dueFrom === r.dueTo ? r.dueFrom : r.dueFrom + ' ～ ' + r.dueTo) + '</b></div>';
+    r.notes.forEach(function (n) { h += '<div class="alert ' + n.lv + '">' + esc(n.t) + '</div>'; });
+    if (r.status !== 'cancer') {
+      h += '<span class="q">' + (r.status === 'ok' ? '符合的條件（取最短者）' : '依病理之間隔（品質足夠時）') + '</span><ul class="find">';
+      r.findings.forEach(function (f, i) { h += '<li' + (i === 0 ? ' class="top"' : '') + '><span class="iv">' + esc(f.interval) + '</span><span>' + esc(f.text) + '</span></li>'; });
+      h += '</ul>';
+    }
+    h += '<div class="actions"><button type="button" class="btn pri" id="copy">複製摘要</button><button type="button" class="btn sec" id="print">列印</button></div>';
+    $('detailBody').innerHTML = h;
+    $('copy').onclick = copy;
+    $('print').onclick = function () { window.print(); };
+  }
+
+  function summary() {
+    var x = read(), parts = [];
+    if (+x.adSmall) parts.push('TA <10mm ×' + x.adSmall);
+    if (+x.adLarge) parts.push('adenoma ≥10mm ×' + x.adLarge);
+    if (x.villous) parts.push('villous component');
+    if (x.hgd) parts.push('HGD');
+    if (+x.sslSmall) parts.push('SSL <10mm ×' + x.sslSmall);
+    if (+x.sslLarge) parts.push('SSL ≥10mm ×' + x.sslLarge);
+    if (x.sslDys) parts.push('SSL with dysplasia');
+    if (x.tsa) parts.push('TSA');
+    if (+x.hpLarge) parts.push('HP ≥10mm ×' + x.hpLarge);
+    if (x.piecemeal) parts.push('piecemeal resection ≥20mm');
+    var q = (x.cecum ? 'cecum reached' : 'cecum NOT reached') + ', prep ' + (x.prep === 'adequate' ? 'adequate' : 'inadequate');
+    var s = 'Colonoscopy' + (x.examDate ? ' ' + x.examDate : '') + ': ' + q + '. Findings: ' + (parts.join(', ') || 'no adenoma/SSL') + '.\n';
+    s += '建議追蹤 (USMSTF 2020)：' + last.interval + (last.dueFrom ? '（' + (last.dueFrom === last.dueTo ? last.dueFrom : last.dueFrom + '～' + last.dueTo) + '）' : '') + '\n' + last.reason;
+    return s;
+  }
+  function toast(t) { var e = $('toast'); e.textContent = t; e.classList.add('show'); setTimeout(function () { e.classList.remove('show'); }, 1600); }
+  function copy() {
+    var s = summary();
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(s).then(function () { toast('已複製'); }, fallback);
+    else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = s; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('已複製'); } catch (e) { toast('複製失敗'); } t.remove(); }
+  }
+
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('.step button');
+    if (!b) return;
+    var inp = b.parentNode.querySelector('input');
+    inp.value = Math.max(0, Math.min(99, (parseInt(inp.value, 10) || 0) + Number(b.dataset.d)));
+    render();
+  });
+  form.addEventListener('input', render);
+  form.addEventListener('change', function (e) {
+    if (e.target.type === 'number' && e.target.closest('.step')) {
+      var v = parseInt(e.target.value, 10);
+      e.target.value = isFinite(v) ? Math.max(0, Math.min(99, v)) : 0;
+    }
+    render();
+  });
+
+  function reset() {
+    form.querySelector('[name=cecum][value=yes]').checked = true;
+    form.querySelector('[name=prep][value=adequate]').checked = true;
+    NUMS.forEach(function (k) { el(k).value = 0; });
+    CHECKS.forEach(function (k) { el(k).checked = false; });
+    el('examDate').value = ''; el('age').value = '';
+    render();
+  }
+  $('reset').onclick = function () { reset(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  $('toDetail').onclick = function () { $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('demo').onclick = function () {
+    // 示例：2 顆 6 mm 管狀腺瘤 + 1 顆 12 mm SSL，62 歲
+    reset();
+    el('adSmall').value = 2; el('sslLarge').value = 1; el('age').value = 62;
+    var d = new Date(); el('examDate').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    render();
+    toast('已載入示例：2 顆 TA <10 mm + 1 顆 SSL 12 mm');
+  };
+
+  // 底部結果列高度 → 內容底部留白
+  var bar = $('bar');
+  function syncBar() { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }
+  if (window.ResizeObserver) new ResizeObserver(syncBar).observe(bar); else window.addEventListener('resize', syncBar);
+  syncBar();
+
+  // PWA 安裝
+  var deferred = null, ib = $('install');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ib.hidden = false; });
+  ib.onclick = function () { if (!deferred) return; deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; ib.hidden = true; }); };
+  window.addEventListener('appinstalled', function () { ib.hidden = true; });
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+
+  render();
+})();
+</script>
 </body>
 </html>

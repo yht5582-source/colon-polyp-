@@ -21,7 +21,7 @@ const E = o => CP.evaluate({ ...base, ...o });
 const iv = o => E(o).interval;
 const hasNote = (r, re) => r.notes.some(n => re.test(n.t));
 
-console.log('USMSTF 2020 Table 1 — 腺瘤');
+console.log('USMSTF 2020 Table 4 — 腺瘤');
 t('正常 → 10 年', () => assert.equal(iv({}), '10 年'));
 t('1 TA → 7–10 年', () => assert.equal(iv({ adSmall: 1 }), '7–10 年'));
 t('2 TA → 7–10 年', () => assert.equal(iv({ adSmall: 2 }), '7–10 年'));
@@ -39,7 +39,7 @@ t('piecemeal 附後續 1 年→3 年提醒', () => assert.ok(hasNote(E({ pieceme
 t('10 顆累積 → 遺傳諮詢提醒', () => assert.ok(hasNote(E({ adSmall: 10 }), /遺傳/)));
 t('9 顆 → 無遺傳提醒', () => assert.ok(!hasNote(E({ adSmall: 9 }), /遺傳/)));
 
-console.log('USMSTF 2020 Table 1 — 鋸齒狀');
+console.log('USMSTF 2020 Table 5 — 鋸齒狀');
 t('1 SSL → 5–10 年', () => assert.equal(iv({ sslSmall: 1 }), '5–10 年'));
 t('3 SSL → 3–5 年', () => assert.equal(iv({ sslSmall: 3 }), '3–5 年'));
 t('5 SSL → 3 年', () => assert.equal(iv({ sslSmall: 5 }), '3 年'));
@@ -80,6 +80,41 @@ t('50 歲無年齡提醒', () => assert.ok(!hasNote(E({ adSmall: 1, age: 50 }), 
 console.log('輸入防呆');
 t('負數/空白視為 0', () => assert.equal(iv({ adSmall: -3, sslSmall: '' }), '10 年'));
 t('小數取整', () => assert.equal(iv({ adSmall: 2.9 }), '7–10 年'));
+
+console.log('教學分頁');
+const block = (a, b, v) => new Function(html.slice(html.indexOf(a), html.indexOf(b)) + '; return ' + v)();
+const CASES = block('/*CASES-START*/', '/*CASES-END*/', 'CP_CASES');
+const QUIZ = block('/*QUIZ-START*/', '/*QUIZ-END*/', 'CP_QUIZ');
+const MAP = block('/*MAP-START*/', '/*MAP-END*/', 'CP_MAP');
+t('6 cases, unique ids', () => { assert.equal(CASES.length, 6); assert.equal(new Set(CASES.map(c => c.id)).size, 6); });
+CASES.forEach(c => t('case ' + c.id + ' 與引擎一致', () => {
+  const r = E(c.input), x = c.expect;
+  assert.equal(r.interval, x.interval);
+  if (x.status) assert.equal(r.status, x.status);
+  if (x.top) assert.equal(r.findings[0].interval, x.top);
+  if (x.dueTo) assert.equal(r.dueTo, x.dueTo);
+  if (x.note) assert.ok(hasNote(r, x.note));
+  assert.ok(c.q.length >= 3 && c.pit && c.src && c.rows.length);
+}));
+t('quiz 10 basic + 10 advanced', () => {
+  assert.equal(QUIZ.length, 20);
+  assert.equal(QUIZ.filter(q => q.l === 'basic').length, 10);
+  assert.equal(QUIZ.filter(q => q.l === 'adv').length, 10);
+});
+t('quiz 結構完整，答案 A–D 各 5', () => {
+  const c = [0, 0, 0, 0];
+  QUIZ.forEach(q => { assert.equal(q.o.length, 4); assert.equal(new Set(q.o).size, 4); assert.ok(q.x && q.s); c[q.a]++; });
+  assert.deepEqual(c, [5, 5, 5, 5]);
+});
+t('正確答案不集中於最長選項', () => {
+  const longest = QUIZ.filter(q => q.o[q.a].length === Math.max(...q.o.map(s => s.length)) && q.o.filter(s => s.length === q.o[q.a].length).length === 1).length;
+  assert.ok(longest <= 6, 'longest-correct = ' + longest);
+});
+QUIZ.filter(q => q.calc).forEach(q => t('calc 題與引擎一致：' + q.q.slice(0, 14), () => assert.equal(iv(q.calc), q.o[q.a].replace(/^取 /, ''))));
+t('map 兩側完整', () => {
+  assert.ok(MAP.dx.length >= 4 && MAP.tx.length >= 4);
+  MAP.dx.concat(MAP.tx).forEach(b => { assert.ok(b.t && b.l.length); b.l.forEach(l => assert.ok(l[0] && l[1])); });
+});
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -1,5 +1,5 @@
 // 離線快取：同源檔案，stale-while-revalidate
-const CACHE = 'polyp-guide-v2';
+const CACHE = 'polyp-guide-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

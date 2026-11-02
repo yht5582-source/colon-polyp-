@@ -25,9 +25,15 @@
 
 *(註：本計算機預設前提為「高品質大腸鏡檢查」，即盲腸到達率達標且清腸程度良好 (BBPS ≥ 6)。若清腸不佳，指引建議 1 年內重做)*
 
+## 教學分頁
+
+*   **示範病例**（`#cases`）：6 例，間隔由引擎即時算出，可帶入計算工具。
+*   **考題**（`#quiz`）：20 題，基礎與高階各 10 題，含第二次追蹤（Table 7）與 ESGE、BSG 差異。
+*   **心智圖**（`#map`）：判讀與追蹤間隔兩側，點分支展開。
+
 ## 檔案結構
 
-*   `index.html`: HTML、樣式與運算邏輯（引擎位於 `/*ENGINE-START*/…/*ENGINE-END*/` 區塊）。
+*   `index.html`: HTML、樣式與運算邏輯（引擎位於 `/*ENGINE-START*/…/*ENGINE-END*/`，教學內容位於 `CASES`、`QUIZ`、`MAP` 區塊）。
 *   `manifest.webmanifest`、`sw.js`、`icon.svg`: PWA 安裝與離線快取。
 *   `tests.cjs`: 引擎測試，執行 `node tests.cjs`。
 *   `README.md`: 本說明文件。
